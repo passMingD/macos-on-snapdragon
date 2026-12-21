@@ -1,0 +1,35 @@
+name: Test Overlay & Darling (probe)
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Kernel & privileges
+        run: |
+          echo "=== uname ==="; uname -a
+          echo "=== id ==="; id
+          echo "=== overlay in filesystems ==="; grep overlay /proc/filesystems
+          echo "=== docker ==="; docker version --format '{{.Server.Version}}'
+          echo "=== free/disk ==="; free -h | head -2; df -h / | tail -1
+
+      - name: Test native overlay mount
+        run: |
+          set -x
+          mkdir -p /tmp/ovl/{lower,upper,work,merged}
+          echo hi > /tmp/ovl/lower/a.txt
+          sudo mount -t overlay overlay -o lowerdir=/tmp/ovl/lower,upperdir=/tmp/ovl/upper,workdir=/tmp/ovl/work /tmp/ovl/merged
+          cat /tmp/ovl/merged/a.txt
+          echo "NATIVE_OVERLAY_OK"
+          sudo umount /tmp/ovl/merged
+
+      - name: Test overlay inside docker
+        run: |
+          docker run --rm --privileged ubuntu:24.04 bash -c '
+            mkdir -p /tmp/ovl/{lower,upper,work,merged}
+            echo hi > /tmp/ovl/lower/a.txt
+            mount -t overlay overlay -o lowerdir=/tmp/ovl/lower,upperdir=/tmp/ovl/upper,workdir=/tmp/ovl/work /tmp/ovl/merged
+            cat /tmp/ovl/merged/a.txt
+            echo DOCKER_OVERLAY_OK
+          '
