@@ -1,0 +1,35 @@
+name: Test Darling on host (probe)
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip fuse-overlayfs >/dev/null 2>&1
+          echo "=== overlay host test ==="
+          mkdir -p /tmp/ovl/{lower,upper,work,merged}
+          echo hi > /tmp/ovl/lower/a.txt
+          sudo mount -t overlay overlay -o lowerdir=/tmp/ovl/lower,upperdir=/tmp/ovl/upper,workdir=/tmp/ovl/work /tmp/ovl/merged
+          cat /tmp/ovl/merged/a.txt && sudo umount /tmp/ovl/merged
+
+      - name: Download & install Darling deb packages
+        run: |
+          cd $RUNNER_TEMP
+          curl -sL -o debs.zip https://github.com/darlinghq/darling/releases/download/v0.1.20260608/debs_20260608.zip
+          unzip -q -o debs.zip
+          ls -lh *.deb 2>/dev/null | head
+          echo "=== install darling ==="
+          sudo apt-get install -y -qq ./*.deb 2>&1 | tail -15
+          echo "=== darling version ==="
+          which darling && darling --version 2>&1 | head -3
+
+      - name: Run darling shell
+        run: |
+          export DPREFIX=$HOME/.darling
+          timeout 180 darling shell /bin/echo DARLING_SHELL_OK 2>&1 | tail -20
+          echo "DARLING_PROBE_DONE"
