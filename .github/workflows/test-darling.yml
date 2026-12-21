@@ -24,7 +24,9 @@ jobs:
           unzip -q -o debs.zip
           ls -lh *.deb 2>/dev/null | head
           echo "=== install darling ==="
-          sudo apt-get install -y -qq ./*.deb 2>&1 | tail -15
+          echo "=== find debs ==="; find . -name "*.deb" | head -20
+          DEBS=$(find . -name "*.deb" | tr '\n' ' ')
+          sudo apt-get install -y -qq $DEBS 2>&1 | tail -15
           echo "=== darling version ==="
           which darling && darling --version 2>&1 | head -3
 
